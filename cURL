@@ -1,0 +1,57 @@
+bash <<'SNIPPET'
+set -euo pipefail
+
+# Sends a request and prints the response. A rejected request prints the
+# API's error message and stops the script.
+api() {
+  local out code
+  out=$(curl -sS -w '\n%{http_code}' "$@")
+  code=${out##*$'\n'}
+  out=${out%$'\n'*}
+  if [ "$code" -ge 400 ]; then printf '%s\n' "$out" >&2; exit 1; fi
+  printf '%s\n' "$out"
+}
+
+# Step 1: Invent the dataset
+RESPONSE=$(api -X POST https://api.prod.adaptionlabs.ai/api/v1/datasets/invent \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"rows": 1000, "name": "job_posting_fraud_eval", "training_type": "instruction_dataset", "domains": ["career_workplace", "technology"], "subdomains": ["technology.cybersecurity", "career_workplace.job_search"], "dataset_prompt": "This dataset consists of realistic job and internship postings paired with structured fraud-risk assessments designed to help applicants detect recruitment scams. The postings span multiple industries and work arrangements, including software engineering, data entry, remote work, marketing, and campus internships. Each corresponding evaluation analyzes the listing for scam indicators—such as upfront fees, off-platform communication via messaging apps, unrealistic compensation, extreme urgency, or requests for sensitive personal information—and produces a structured risk evaluation with actionable advice.\n\n### Constraints\n\n#### Prompt constraints\n- Must present a realistic job or internship posting covering domains such as software engineering, data entry, remote work, marketing, or campus internships.\n\n#### Completion constraints\n- Must evaluate the posting for recruitment scam indicators (including registration/training fees, WhatsApp/Telegram-only contact, unrealistic pay with no experience required, high-pressure urgency, or requests for sensitive IDs/bank details).\n- Must output a risk level categorized as low risk, medium risk, or high risk.\n- Must output a numeric risk score ranging from 0 to 100.\n- Must identify and list specific matched red flags.\n- Must provide a clear, actionable explanation tailored for students and job seekers."}')
+
+DATASET_ID=$(echo "$RESPONSE" | jq -r '.id')
+
+# Step 2: Wait for the dataset to be ready
+while true; do
+  STATUS=$(curl -sSf --retry 8 --retry-connrefused https://api.prod.adaptionlabs.ai/api/v1/datasets/$DATASET_ID/status \
+    -H "Authorization: Bearer YOUR_API_KEY" | jq -r '.status')
+  [ "$STATUS" = "succeeded" ] && break
+  [ "$STATUS" = "failed" ] && { echo "Generation failed"; exit 1; }
+  sleep 5
+done
+
+# Step 3: Download results
+curl -OJ https://api.prod.adaptionlabs.ai/api/v1/datasets/$DATASET_ID/download \
+  -H "Authorization: Bearer YOUR_API_KEY"
+
+# Step 4: Train with AutoScientist
+RUN=$(api -X POST https://api.prod.adaptionlabs.ai/api/v1/autoscientist \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"dataset_id\": \"$DATASET_ID\", \"augmentation_domain_rows\": 4500, \"augmentation_general_rows\": 9500, \"target_win_rate\": 0.9}")
+
+RUN_ID=$(echo "$RUN" | jq -r '.id')
+
+# Step 5: Poll the run, then download the best adapter
+while true; do
+  STATUS=$(curl -sSf --retry 8 --retry-connrefused https://api.prod.adaptionlabs.ai/api/v1/autoscientist/$RUN_ID \
+    -H "Authorization: Bearer YOUR_API_KEY" | jq -r '.status')
+  echo "AutoScientist: $STATUS"
+  [ "$STATUS" = "succeeded" ] && break
+  [ "$STATUS" = "failed" ] && { echo "Training failed"; exit 1; }
+  [ "$STATUS" = "cancelled" ] && { echo "Training cancelled"; exit 1; }
+  sleep 60
+done
+
+curl -OJ https://api.prod.adaptionlabs.ai/api/v1/autoscientist/$RUN_ID/download \
+  -H "Authorization: Bearer YOUR_API_KEY"
+SNIPPET
