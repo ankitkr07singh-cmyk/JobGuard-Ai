@@ -1,39 +1,44 @@
-**# JobGuard AI — Fraudulent Job & Internship Detector
+This dataset is a remastered version prepared using [Adaption's](https://adaptionlabs.ai/app/auth) Adaptive Data platform.
 
-An AI-powered recruitment fraud detection and risk-assessment project built for **AI BuildFest 2026 – Round 2** (*Track 01: AI for Trust & Security — Own Your AI: Train a Model That Solves a Real Problem*).
+# job_posting_fraud_eval
 
-Using **Adaption**, this project creates the `job_posting_fraud_eval` instruction dataset via **Adaptive Data (`client.datasets.invent`)**, trains and optimizes a model with **AutoScientist**, and exports the dataset (`dataset.csv`) and trained adapter (`adapter.tar.gz`) so you retain ownership of your data and model weights.
+This dataset contains prompt-completion pairs featuring job and internship listings across various industries paired with structured fraud-risk evaluations. Each evaluation identifies common recruitment scam indicators, such as upfront fees, off-platform messaging, unrealistic compensation, and requests for sensitive personal information. Outputs provide a categorical risk level, a numeric risk score from 0 to 100, specific matched red flags, and actionable guidance for job seekers.
 
----
+### Dataset size
 
-## Overview
+There are 1,000 data points in this dataset. This is an instruction tuning dataset.
 
-Students and job seekers frequently encounter fake job listings and fraudulent internships that request upfront registration, training, or security fees, route candidates to messaging apps like Telegram or WhatsApp, promise unrealistic pay with zero experience, or ask for sensitive personal and financial details.
+### Quality of Remastered Dataset
 
-This project builds a trained AI workflow that evaluates job and internship postings and outputs:
-- **Risk Level**: `low risk`, `medium risk`, or `high risk`
-- **Risk Score**: A numeric score from `0` to `100`
-- **Matched Red Flags**: Specific scam indicators identified in the listing
-- **Actionable Explanations**: Clear guidance to help applicants verify opportunities safely before applying
+The final quality is B, with a relative quality improvement of -3.3%.
 
----
+### Domain
+- technology
+- career-workplace
 
-## Adaption Workflow
+### Language
+- English (100%)
 
-1. **Dataset Generation (`client.datasets.invent`)**: Created `job_posting_fraud_eval` as an `instruction_dataset` (`1,000` base rows) across `career_workplace` (`career_workplace.job_search`) and `technology` (`technology.cybersecurity`), covering software engineering, data entry, remote work, marketing, and campus internships.
-2. **Quality Check & Export**: Monitored generation completion, reviewed evaluation summary metrics, and exported `dataset.csv`.
-3. **Training & Augmentation (`client.autoscientist.create`)**: Ran **AutoScientist** with `4,500` domain augmentation rows, `9,500` general augmentation rows, and a `0.9` target win rate, then downloaded the resulting adapter (`adapter.tar.gz`).
+### Tone
+- Analytical (34%)
+- Cautious (26%)
+- Urgent (18%)
 
----
+### Tags
 
-## Repository Contents
+- automl
+- data cleaning
+- english
+- Technology (40%)
+- Career-workplace (34%)
 
-- `dataset.csv` — Exported dataset from Adaption (`job_posting_fraud_eval`)
-- `adapter.tar.gz` — Trained adapter artifact downloaded from AutoScientist
-- `README.md` — Project documentation and workflow overview
+### Evaluation Results
 
----
+- **Quality Gains:**
+<img src="https://proteus-prod-public.s3.us-east-1.amazonaws.com/temp/7ea6e28a-3245-4815-a13a-44fc8ffbb2a4.png" alt="Quality Gains" style="max-width: 50%; display: block; margin-left: auto; margin-right: auto;" />
 
-## Disclaimer
+- **Grade Improvement:**
+<img src="https://proteus-prod-public.s3.us-east-1.amazonaws.com/temp/fff82607-494d-4ac8-aa2d-a396a4f0b365.png" alt="Grade Improvement" style="max-width: 50%; display: block; margin-left: auto; margin-right: auto;" />
 
-This project provides automated fraud-risk indicators to assist applicants in spotting common recruitment scams. Always verify job and internship offers through official company career channels before sharing personal documents or making any payment.**
+- **Percentile Chart:**
+<img src="https://proteus-prod-public.s3.us-east-1.amazonaws.com/temp/f6b18318-c720-4d8a-a0a4-a50114b40018.png" alt="Percentile Chart" style="max-width: 50%; display: block; margin-left: auto; margin-right: auto;" />
